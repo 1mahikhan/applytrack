@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { getAppliedAt, isStatus } from "@/lib/status";
 
 export type FormState = {
     error: string;
@@ -40,4 +41,31 @@ export async function createJob(prevState: FormState, formData: FormData): Promi
 
     revalidatePath("/");
     redirect("/");
+}
+
+export async function updateStatus(formData: FormData) {
+    const jobId = getText(formData, "jobId");
+    const status = getText(formData, "status");
+
+    if (jobId === "" || !isStatus(status)) {
+        return;
+    }
+
+    const job = await db.job.findUnique({
+        where: { id: jobId },
+        include: { application: true },
+    });
+    if (!job) {
+        return;
+    }
+
+    const appliedAt = getAppliedAt(status, job.application?.appliedAt ?? null, new Date());
+
+    await db.application.upsert({
+        where: { jobId },
+        update: { status, appliedAt },
+        create: { jobId, status, appliedAt },
+    });
+
+    revalidatePath("/");
 }
