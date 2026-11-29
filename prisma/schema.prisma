@@ -15,8 +15,19 @@ enum ApplicationStatus {
   REJECTED
 }
 
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  jobs         Job[]
+  resumes      Resume[]
+}
+
 model Job {
   id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
   company     String
   location    String?
@@ -24,6 +35,8 @@ model Job {
   description String?
   createdAt   DateTime     @default(now())
   application Application?
+
+  @@index([userId])
 }
 
 // one application per job, so status lives here instead of on Job
@@ -39,6 +52,8 @@ model Application {
 
 model Resume {
   id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   text      String
   createdAt DateTime @default(now())

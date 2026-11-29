@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getAppliedAt, isStatus } from "@/lib/status";
 
@@ -15,6 +16,7 @@ function getText(formData: FormData, name: string) {
 }
 
 export async function createJob(prevState: FormState, formData: FormData): Promise<FormState> {
+    const user = await requireUser();
     const title = getText(formData, "title");
     const company = getText(formData, "company");
     const location = getText(formData, "location");
@@ -30,6 +32,7 @@ export async function createJob(prevState: FormState, formData: FormData): Promi
 
     await db.job.create({
         data: {
+            userId: user.id,
             title,
             company,
             location: location || null,
@@ -44,6 +47,7 @@ export async function createJob(prevState: FormState, formData: FormData): Promi
 }
 
 export async function updateStatus(formData: FormData) {
+    const user = await requireUser();
     const jobId = getText(formData, "jobId");
     const status = getText(formData, "status");
 
@@ -51,8 +55,8 @@ export async function updateStatus(formData: FormData) {
         return;
     }
 
-    const job = await db.job.findUnique({
-        where: { id: jobId },
+    const job = await db.job.findFirst({
+        where: { id: jobId, userId: user.id },
         include: { application: true },
     });
     if (!job) {

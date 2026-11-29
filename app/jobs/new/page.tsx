@@ -1,7 +1,10 @@
 import Link from "next/link";
 import JobForm from "@/components/JobForm";
+import { requireUser } from "@/lib/auth";
 
-export default function NewJobPage() {
+export default async function NewJobPage() {
+    await requireUser();
+
     return (
         <main className="min-h-screen bg-gray-50 p-6 flex justify-center">
             <div className="w-full max-w-xl bg-white rounded-xl p-8 text-black">

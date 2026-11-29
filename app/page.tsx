@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { logout } from "@/app/auth/actions";
+import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import StatusBoard, { type BoardJob } from "@/components/StatusBoard";
 
@@ -6,7 +8,9 @@ import StatusBoard, { type BoardJob } from "@/components/StatusBoard";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+    const user = await requireUser();
     const jobs = await db.job.findMany({
+        where: { userId: user.id },
         include: { application: true },
         orderBy: { createdAt: "desc" },
     });
@@ -28,9 +32,17 @@ export default async function Home() {
                         <h1 className="text-3xl font-bold">ApplyTrack</h1>
                         <p className="text-gray-600">{jobs.length} jobs tracked</p>
                     </div>
-                    <Link href="/jobs/new" className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
-                        + Add job
-                    </Link>
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm text-gray-600">{user.email}</span>
+                        <form action={logout}>
+                            <button type="submit" className="text-sm text-gray-600 hover:text-black underline">
+                                Log out
+                            </button>
+                        </form>
+                        <Link href="/jobs/new" className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+                            + Add job
+                        </Link>
+                    </div>
                 </div>
 
                 {jobs.length === 0 ? (
