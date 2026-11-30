@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ApplyTrack
 
-## Getting Started
+A job application tracker for students. Save the jobs you want, then move each one across a
+board as it goes from Saved to Applied, Interview, and Offer or Rejected.
 
-First, run the development server:
+## Features so far
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Sign up, log in and log out (email and password)
+- Add a job with title, company, location, link and description
+- Status board with five columns: Saved, Applied, Interview, Offer, Rejected
+- The date you applied is saved the first time a job leaves Saved
+- Every user only sees their own jobs
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Next.js (App Router, server actions), TypeScript, Tailwind CSS, PostgreSQL on Neon, Prisma,
+bcryptjs for password hashing, jose for the signed session cookie, Vitest for tests.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Run it locally
 
-## Learn More
+1. Make a free Postgres database at [neon.tech](https://neon.tech) and copy its connection string.
+2. Install and set up the env file:
 
-To learn more about Next.js, take a look at the following resources:
+   ```
+   npm install
+   copy .env.example .env
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. In `.env`, paste the connection string as `DATABASE_URL` and set `SESSION_SECRET` to a long
+   random string:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
 
-## Deploy on Vercel
+4. Create the tables, then start the app:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```
+   npm run db:migrate -- --name init
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+5. Open http://localhost:3000, make an account and add a job.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm test` | Run the unit tests |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Production build |
+| `npm run db:studio` | Browse the database in Prisma Studio |
+
+## Next up
+
+- Chrome extension to save a job from LinkedIn or Greenhouse in one click
+- Resume upload and a match score for each job
