@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>ApplyTrack</title>
+    <style>
+        body { width: 300px; margin: 0; padding: 16px; font-family: system-ui, sans-serif; font-size: 14px; color: #111; }
+        h1 { font-size: 16px; margin: 0 0 12px; }
+        #job-title { font-weight: 600; margin: 0; }
+        #job-company { color: #555; margin: 4px 0 12px; }
+        button { width: 100%; padding: 8px; border: 0; border-radius: 8px; background: #4f46e5; color: white; font-weight: 600; cursor: pointer; }
+        button:disabled { opacity: 0.6; cursor: default; }
+        a { color: #4f46e5; }
+        .settings { display: block; margin-top: 12px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>ApplyTrack</h1>
+    <div id="job" hidden>
+        <p id="job-title"></p>
+        <p id="job-company"></p>
+    </div>
+    <button id="save" disabled>Save job</button>
+    <p id="message"></p>
+    <a class="settings" href="options.html" target="_blank">Settings</a>
+    <script type="module" src="popup.js"></script>
+</body>
+</html>
