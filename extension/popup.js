@@ -1,11 +1,21 @@
+import { sendJob } from "./api.js";
 import { isGreenhouseJobPage, readGreenhouseJob } from "./greenhouse.js";
 import { isLinkedInJobPage, readLinkedInJob } from "./linkedin.js";
+import { getAppUrl } from "./settings.js";
 
 const jobBox = document.getElementById("job");
+const saveButton = document.getElementById("save");
 const message = document.getElementById("message");
 
-function showMessage(text) {
+function showMessage(text, link) {
     message.textContent = text;
+    if (link) {
+        const anchor = document.createElement("a");
+        anchor.href = link.url;
+        anchor.target = "_blank";
+        anchor.textContent = link.text;
+        message.append(" ", anchor);
+    }
 }
 
 // copy the page's html into the popup, so the readers only need a Document and can be tested
@@ -20,6 +30,25 @@ async function readJobFromTab(tab) {
         return readLinkedInJob(doc, tab.url);
     }
     return readGreenhouseJob(doc, tab.url);
+}
+
+async function saveJob(job) {
+    saveButton.disabled = true;
+    showMessage("Saving...");
+
+    const appUrl = await getAppUrl();
+    const result = await sendJob(appUrl, job);
+
+    if (result.status === "saved") {
+        showMessage("Saved to your board.", { url: appUrl, text: "Open ApplyTrack" });
+        return;
+    }
+    if (result.status === "logged-out") {
+        showMessage("Log in to ApplyTrack first, then try again.", { url: appUrl + "/login", text: "Log in" });
+    } else {
+        showMessage(result.error);
+    }
+    saveButton.disabled = false;
 }
 
 async function start() {
@@ -38,6 +67,8 @@ async function start() {
     document.getElementById("job-title").textContent = job.title;
     document.getElementById("job-company").textContent = job.company;
     jobBox.hidden = false;
+    saveButton.disabled = false;
+    saveButton.addEventListener("click", () => saveJob(job));
 }
 
 start().catch((error) => showMessage("Something went wrong: " + error.message));
