@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { checkJob, type JobInput } from "@/lib/jobinput";
+import { addJob } from "@/lib/jobs";
 import { getAppliedAt, isStatus } from "@/lib/status";
 
 export type FormState = {
@@ -17,30 +19,20 @@ function getText(formData: FormData, name: string) {
 
 export async function createJob(prevState: FormState, formData: FormData): Promise<FormState> {
     const user = await requireUser();
-    const title = getText(formData, "title");
-    const company = getText(formData, "company");
-    const location = getText(formData, "location");
-    const url = getText(formData, "url");
-    const description = getText(formData, "description");
+    const job: JobInput = {
+        title: getText(formData, "title"),
+        company: getText(formData, "company"),
+        location: getText(formData, "location"),
+        url: getText(formData, "url"),
+        description: getText(formData, "description"),
+    };
 
-    if (title === "" || company === "") {
-        return { error: "Job title and company are required." };
-    }
-    if (url !== "" && !url.startsWith("http")) {
-        return { error: "The job link should start with http:// or https://" };
+    const error = checkJob(job);
+    if (error !== "") {
+        return { error };
     }
 
-    await db.job.create({
-        data: {
-            userId: user.id,
-            title,
-            company,
-            location: location || null,
-            url: url || null,
-            description: description || null,
-            application: { create: { status: "SAVED" } },
-        },
-    });
+    await addJob(user.id, job);
 
     revalidatePath("/");
     redirect("/");

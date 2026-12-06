@@ -5,16 +5,20 @@ import { db } from "@/lib/db";
 import { getSessionUserId } from "@/lib/session";
 
 // the cookie can outlive the account, so also check the user still exists
-export const requireUser = cache(async () => {
+export const getUser = cache(async () => {
     const userId = await getSessionUserId();
     if (!userId) {
-        redirect("/login");
+        return null;
     }
 
-    const user = await db.user.findUnique({
+    return db.user.findUnique({
         where: { id: userId },
         select: { id: true, email: true },
     });
+});
+
+export const requireUser = cache(async () => {
+    const user = await getUser();
     if (!user) {
         redirect("/login");
     }
