@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from matching import match_score
 from pdftext import MAX_TEXT_LENGTH, pdf_to_text
+from skills import compare_skills
 
 MAX_PDF_BYTES = 2 * 1024 * 1024
 
@@ -26,6 +27,11 @@ class ResumeText(BaseModel):
 class MatchResult(BaseModel):
     score: int
     method: Literal["gemini", "tfidf"]
+
+
+class SkillsResult(BaseModel):
+    matched: list[str]
+    missing: list[str]
 
 
 @app.get("/health")
@@ -60,4 +66,10 @@ async def upload_resume(file: UploadFile):
 def match(request: ResumeAndJob):
     score, method = match_score(request.resume_text, request.job_description)
     return MatchResult(score=score, method=method)
+
+
+@app.post("/missing-skills", response_model=SkillsResult)
+def missing_skills(request: ResumeAndJob):
+    matched, missing = compare_skills(request.resume_text, request.job_description)
+    return SkillsResult(matched=matched, missing=missing)
 
