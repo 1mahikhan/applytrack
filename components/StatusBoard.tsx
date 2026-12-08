@@ -1,3 +1,4 @@
+import Link from "next/link";
 import StatusSelect from "@/components/StatusSelect";
 import { groupByStatus, statuses, statusLabels, type Status } from "@/lib/status";
 
@@ -37,7 +38,9 @@ export default function StatusBoard({ jobs }: { jobs: BoardJob[] }) {
                         {columns[status].map((job) => (
                             <li key={job.id} className="bg-white rounded-lg p-3 shadow-sm space-y-2">
                                 <div>
-                                    <p className="font-semibold">{job.title}</p>
+                                    <Link href={`/jobs/${job.id}`} className="font-semibold hover:text-indigo-600 hover:underline">
+                                        {job.title}
+                                    </Link>
                                     <p className="text-sm text-gray-600">
                                         {job.company}{job.location && ` · ${job.location}`}
                                     </p>
