@@ -1,0 +1,12 @@
+# Render blueprint for the match service. The Next.js app goes on Vercel, see docs/DEPLOY.md
+services:
+  - type: web
+    name: applytrack-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./service/Dockerfile
+    dockerContext: ./service
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
