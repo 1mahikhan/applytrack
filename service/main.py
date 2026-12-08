@@ -2,8 +2,11 @@ import logging
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, UploadFile
+from google.genai import errors
 from pydantic import BaseModel, Field
 
+import gemini
+from bullets import BadModelOutput, BulletSuggestions, suggest_bullets
 from matching import match_score
 from pdftext import MAX_TEXT_LENGTH, pdf_to_text
 from skills import compare_skills
@@ -73,3 +76,20 @@ def missing_skills(request: ResumeAndJob):
     matched, missing = compare_skills(request.resume_text, request.job_description)
     return SkillsResult(matched=matched, missing=missing)
 
+
+@app.post("/suggest-bullets", response_model=BulletSuggestions)
+def bullet_suggestions(request: ResumeAndJob):
+    if not gemini.has_key():
+        raise HTTPException(503, "Bullet suggestions need GEMINI_API_KEY. Set it and restart the service.")
+
+    _, missing = compare_skills(request.resume_text, request.job_description)
+    try:
+        return suggest_bullets(request.resume_text, request.job_description, missing)
+    except BadModelOutput:
+        logger.warning("Gemini returned bullets we could not read", exc_info=True)
+        raise HTTPException(502, "Gemini sent back an answer we could not read. Try again.")
+    except Exception as error:
+        logger.warning("Gemini request failed", exc_info=True)
+        if isinstance(error, errors.APIError) and error.code == 429:
+            raise HTTPException(503, "Gemini's free rate limit was hit. Wait a minute and try again.")
+        raise HTTPException(502, "Gemini could not answer right now. Try again later.")

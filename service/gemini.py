@@ -3,6 +3,7 @@ import os
 from google import genai
 
 EMBED_MODEL = os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001")
+TEXT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 def has_key() -> bool:
@@ -17,3 +18,11 @@ def embed(texts: list[str]) -> list[list[float]]:
     result = get_client().models.embed_content(model=EMBED_MODEL, contents=texts)
     return [embedding.values for embedding in result.embeddings]
 
+
+def generate_json(prompt: str) -> str:
+    response = get_client().models.generate_content(
+        model=TEXT_MODEL,
+        contents=prompt,
+        config={"response_mime_type": "application/json"},
+    )
+    return response.text or ""
