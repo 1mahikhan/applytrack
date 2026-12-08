@@ -11,11 +11,16 @@ board as it goes from Saved to Applied, Interview, and Offer or Rejected.
 - The date you applied is saved the first time a job leaves Saved
 - Every user only sees their own jobs
 - Chrome extension that saves a LinkedIn or Greenhouse job in one click
+- Upload your resume (PDF) and see a 0-100 match score on each job page
+- Each job page lists the skills in the posting that your resume doesn't mention
+- "Suggest bullets" asks Gemini for resume bullets tailored to the job
 
 ## Tech stack
 
 Next.js (App Router, server actions), TypeScript, Tailwind CSS, PostgreSQL on Neon, Prisma,
 bcryptjs for password hashing, jose for the signed session cookie, Vitest for tests.
+The match service in `service/` is Python: FastAPI, pypdf, scikit-learn, the Google Gemini
+API (free tier) and pytest.
 
 ## Run it locally
 
@@ -42,6 +47,9 @@ bcryptjs for password hashing, jose for the signed session cookie, Vitest for te
    ```
 
 5. Open http://localhost:3000, make an account and add a job.
+
+The board works on its own. Resume upload, match scores, missing skills and bullet ideas also
+need the match service below running at `MATCH_SERVICE_URL`.
 
 ## Chrome extension
 
@@ -74,6 +82,91 @@ LinkedIn and Greenhouse change their page layouts sometimes. If the popup says i
 job, the CSS selectors at the top of `extension/linkedin.js` or `extension/greenhouse.js` need
 updating. Greenhouse boards embedded inside a company's own careers site are not supported.
 
+## Match service
+
+`service/` is a small FastAPI app. The Next.js server calls it, the browser never does.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Returns `{"status": "ok"}` |
+| `POST /resume` | Takes a PDF upload (max 2 MB) and returns its text |
+| `POST /match` | Takes `resume_text` and `job_description`, returns a 0-100 `score` and the `method` used |
+| `POST /missing-skills` | Skills from a built-in list that are in the posting but not in the resume |
+| `POST /suggest-bullets` | Asks Gemini for up to 5 resume bullets as JSON, checked with Pydantic |
+
+### How the score works
+
+If `GEMINI_API_KEY` is set, the resume and the job description are turned into Gemini
+embeddings and the score is their cosine similarity times 100 (`"method": "gemini"`). With no
+key, or if the Gemini call fails or hits the free rate limit, it falls back to TF-IDF cosine
+similarity from scikit-learn (`"method": "tfidf"`), which works offline. The two methods use
+different scales: TF-IDF only counts shared words, so its scores are much lower. Compare
+scores from the same method only.
+
+Missing skills don't use AI. The service checks the posting and the resume against a list of
+about 80 skills in `service/skills.py`.
+
+Bullet suggestions need a key. Without one, `/suggest-bullets` answers 503 with a message
+saying `GEMINI_API_KEY` is needed. If Gemini wraps its JSON in a code block or adds a
+sentence around it, the service cleans that up; if the answer still doesn't fit the expected
+shape it answers 502.
+
+### Run it locally
+
+Python 3.10 or newer. From the repo root:
+
+```
+cd service
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+(On Mac or Linux, activate with `source .venv/bin/activate`.)
+
+Then set `MATCH_SERVICE_URL="http://localhost:8000"` in the app's `.env` and restart
+`npm run dev`. Upload your resume from the **Resume** link on the board, then open any job.
+If the service is off, the job page still loads and says "Score unavailable".
+
+Run the tests (no key or internet needed, Gemini is mocked):
+
+```
+cd service
+pytest
+```
+
+### Environment variables (service)
+
+| Name | Needed | What it is |
+|---|---|---|
+| `GEMINI_API_KEY` | No | Free key from [Google AI Studio](https://aistudio.google.com/apikey). Turns on Gemini scores and bullet suggestions |
+| `GEMINI_MODEL` | No | Model for bullet suggestions, default `gemini-2.5-flash` |
+| `GEMINI_EMBED_MODEL` | No | Model for embeddings, default `gemini-embedding-001` |
+
+Set them in the terminal before starting uvicorn, for example `set GEMINI_API_KEY=...` in
+Command Prompt or `$env:GEMINI_API_KEY="..."` in PowerShell.
+
+### Docker
+
+```
+cd service
+docker build -t applytrack-service .
+docker run -p 8000:8000 -e GEMINI_API_KEY=your-key applytrack-service
+```
+
+### What isn't tested
+
+- The real Gemini API. Tests replace it with fakes, so the model names, the free tier limits
+  and the quality of the scores and bullets have only been checked by hand, if at all.
+- The Dockerfile has not been built in CI.
+- PDF tests use a tiny generated PDF. Real resumes with columns, tables or images can come
+  out with words in a strange order, and scanned PDFs have no text at all.
+- The skills list is plain word matching, so it misses skills written another way and can
+  match words like "react" used in a normal sentence.
+- The Next.js pages that call the service (resume upload, job page) have no automated tests;
+  only `lib/matchservice.ts` and `lib/resume.ts` do.
+
 ## Scripts
 
 | Command | What it does |
@@ -86,4 +179,4 @@ updating. Greenhouse boards embedded inside a company's own careers site are not
 
 ## Next up
 
-- Resume upload and a match score for each job
+- Store embeddings with pgvector so scores don't need a Gemini call on every page view
