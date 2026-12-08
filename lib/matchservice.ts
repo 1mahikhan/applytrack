@@ -7,6 +7,11 @@ export type MatchScore = {
     method: "gemini" | "tfidf";
 };
 
+export type Bullet = {
+    text: string;
+    reason: string;
+};
+
 type Reply = {
     data: Record<string, unknown> | null;
     error: string;
@@ -39,6 +44,10 @@ async function callService(path: string, body: FormData | object): Promise<Reply
     }
 }
 
+function isStringList(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
 export async function readResumeText(file: File) {
     const form = new FormData();
     form.append("file", file);
@@ -59,4 +68,27 @@ export async function getMatchScore(resumeText: string, jobDescription: string):
         return null;
     }
     return { score: data.score, method: data.method };
+}
+
+export async function getMissingSkills(resumeText: string, jobDescription: string) {
+    const { data } = await callService("/missing-skills", { resume_text: resumeText, job_description: jobDescription });
+    if (!isStringList(data?.missing) || !isStringList(data?.matched)) {
+        return null;
+    }
+    return { matched: data.matched, missing: data.missing };
+}
+
+export async function getBulletSuggestions(resumeText: string, jobDescription: string) {
+    const { data, error } = await callService("/suggest-bullets", { resume_text: resumeText, job_description: jobDescription });
+    if (error !== "") {
+        return { bullets: [], error };
+    }
+    if (!Array.isArray(data?.bullets)) {
+        return { bullets: [], error: "The match service sent back something unexpected." };
+    }
+
+    const bullets: Bullet[] = data.bullets
+        .filter((bullet) => typeof bullet?.text === "string")
+        .map((bullet) => ({ text: bullet.text, reason: typeof bullet.reason === "string" ? bullet.reason : "" }));
+    return { bullets, error: "" };
 }

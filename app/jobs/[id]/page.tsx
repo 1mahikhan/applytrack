@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import StatusSelect from "@/components/StatusSelect";
+import SuggestBullets from "@/components/SuggestBullets";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getMatchScore } from "@/lib/matchservice";
+import { getMatchScore, getMissingSkills } from "@/lib/matchservice";
 
 const methodLabels = {
     gemini: "Gemini embeddings",
@@ -28,7 +29,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     });
     const description = job.description ?? "";
     const canCompare = resume !== null && description !== "";
-    const match = canCompare ? await getMatchScore(resume.text, description) : null;
+    const [match, skills] = canCompare
+        ? await Promise.all([getMatchScore(resume.text, description), getMissingSkills(resume.text, description)])
+        : [null, null];
 
     return (
         <main className="min-h-screen bg-gray-50 p-6 flex justify-center">
@@ -64,14 +67,38 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                         <p className="text-gray-600">This job has no description, so there is nothing to compare.</p>
                     )}
 
-                    {canCompare && (match ? (
-                        <p>
-                            <span className="text-3xl font-bold">{match.score}</span>
-                            <span className="text-gray-600"> / 100 · {methodLabels[match.method]}</span>
-                        </p>
-                    ) : (
-                        <p className="text-gray-600">Score unavailable. The match service isn&apos;t running.</p>
-                    ))}
+                    {canCompare && (
+                        <>
+                            {match ? (
+                                <p>
+                                    <span className="text-3xl font-bold">{match.score}</span>
+                                    <span className="text-gray-600"> / 100 · {methodLabels[match.method]}</span>
+                                </p>
+                            ) : (
+                                <p className="text-gray-600">Score unavailable. The match service isn&apos;t running.</p>
+                            )}
+
+                            <div>
+                                <h3 className="font-medium mb-2">Skills in the posting you don&apos;t mention</h3>
+                                {!skills && <p className="text-gray-600">Skills unavailable.</p>}
+                                {skills && skills.missing.length === 0 && (
+                                    <p className="text-gray-600">None. Your resume covers every skill we found in the posting.</p>
+                                )}
+                                {skills && skills.missing.length > 0 && (
+                                    <ul className="flex flex-wrap gap-2">
+                                        {skills.missing.map((skill) => (
+                                            <li key={skill} className="bg-red-50 text-red-700 text-sm px-2 py-1 rounded">{skill}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+
+                            <div>
+                                <h3 className="font-medium mb-2">Resume bullet ideas</h3>
+                                <SuggestBullets jobId={job.id} />
+                            </div>
+                        </>
+                    )}
                 </section>
 
                 {description !== "" && (

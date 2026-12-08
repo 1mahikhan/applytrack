@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getMatchScore, readResumeText } from "@/lib/matchservice";
+import { getBulletSuggestions, getMatchScore, getMissingSkills, readResumeText } from "@/lib/matchservice";
 
 function answerWith(status: number, body: unknown) {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json(body, { status })));
@@ -52,5 +52,35 @@ describe("readResumeText", () => {
     it("passes on the service's error message", async () => {
         answerWith(422, { detail: "Could not read that PDF." });
         expect(await readResumeText(file)).toEqual({ text: "", error: "Could not read that PDF." });
+    });
+});
+
+describe("getMissingSkills", () => {
+    it("returns matched and missing skills", async () => {
+        answerWith(200, { matched: ["Python"], missing: ["Docker"] });
+        expect(await getMissingSkills("resume", "job")).toEqual({ matched: ["Python"], missing: ["Docker"] });
+    });
+
+    it("returns null when the service is down", async () => {
+        answerWith(502, null);
+        expect(await getMissingSkills("resume", "job")).toBeNull();
+    });
+});
+
+describe("getBulletSuggestions", () => {
+    it("returns the bullets", async () => {
+        answerWith(200, { bullets: [{ text: "Built an API", reason: "Shows APIs" }, { bad: true }] });
+        expect(await getBulletSuggestions("resume", "job")).toEqual({
+            bullets: [{ text: "Built an API", reason: "Shows APIs" }],
+            error: "",
+        });
+    });
+
+    it("explains when there is no Gemini key", async () => {
+        answerWith(503, { detail: "Bullet suggestions need GEMINI_API_KEY." });
+        expect(await getBulletSuggestions("resume", "job")).toEqual({
+            bullets: [],
+            error: "Bullet suggestions need GEMINI_API_KEY.",
+        });
     });
 });

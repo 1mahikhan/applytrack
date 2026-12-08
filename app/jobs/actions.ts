@@ -6,9 +6,15 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { checkJob, type JobInput } from "@/lib/jobinput";
 import { addJob } from "@/lib/jobs";
+import { getBulletSuggestions, type Bullet } from "@/lib/matchservice";
 import { getAppliedAt, isStatus } from "@/lib/status";
 
 export type FormState = {
+    error: string;
+};
+
+export type BulletState = {
+    bullets: Bullet[];
     error: string;
 };
 
@@ -64,4 +70,17 @@ export async function updateStatus(formData: FormData) {
     });
 
     revalidatePath("/");
+}
+
+export async function suggestBullets(prevState: BulletState, formData: FormData): Promise<BulletState> {
+    const user = await requireUser();
+    const jobId = getText(formData, "jobId");
+
+    const job = await db.job.findFirst({ where: { id: jobId, userId: user.id } });
+    const resume = await db.resume.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
+    if (!job?.description || !resume) {
+        return { bullets: [], error: "This needs your resume and a job description." };
+    }
+
+    return getBulletSuggestions(resume.text, job.description);
 }
