@@ -1,9 +1,11 @@
 import logging
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from pdftext import pdf_to_text
+from matching import match_score
+from pdftext import MAX_TEXT_LENGTH, pdf_to_text
 
 MAX_PDF_BYTES = 2 * 1024 * 1024
 
@@ -12,8 +14,18 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="ApplyTrack match service")
 
 
+class ResumeAndJob(BaseModel):
+    resume_text: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
+    job_description: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
+
+
 class ResumeText(BaseModel):
     text: str
+
+
+class MatchResult(BaseModel):
+    score: int
+    method: Literal["gemini", "tfidf"]
 
 
 @app.get("/health")
@@ -42,3 +54,10 @@ async def upload_resume(file: UploadFile):
         raise HTTPException(422, "No text found in the PDF. Scanned resumes are not supported.")
 
     return ResumeText(text=text)
+
+
+@app.post("/match", response_model=MatchResult)
+def match(request: ResumeAndJob):
+    score, method = match_score(request.resume_text, request.job_description)
+    return MatchResult(score=score, method=method)
+
