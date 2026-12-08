@@ -1,5 +1,7 @@
 // talks to the python service in service/. every function returns null or an error message
-// instead of throwing, so a page still loads when the service is down
+// instead of throwing, so a page still loads when the service is down.
+// a sleeping free Render service takes about a minute to wake up, longer than a page should hang,
+// so the first call after a quiet spell can time out and the next one works
 const timeoutMs = 15000;
 
 export type MatchScore = {
@@ -40,7 +42,7 @@ async function callService(path: string, body: FormData | object): Promise<Reply
         }
         return { data, error: "" };
     } catch {
-        return { data: null, error: "The match service isn't running." };
+        return { data: null, error: "The match service didn't answer. If it was asleep, try again in a minute." };
     }
 }
 

@@ -75,7 +75,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                                     <span className="text-gray-600"> / 100 · {methodLabels[match.method]}</span>
                                 </p>
                             ) : (
-                                <p className="text-gray-600">Score unavailable. The match service isn&apos;t running.</p>
+                                <p className="text-gray-600">
+                                    Score unavailable. The match service didn&apos;t answer. If it was asleep, reload in a minute.
+                                </p>
                             )}
 
                             <div>
