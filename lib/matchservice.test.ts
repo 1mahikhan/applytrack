@@ -1,0 +1,56 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getMatchScore, readResumeText } from "@/lib/matchservice";
+
+function answerWith(status: number, body: unknown) {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(body, { status })));
+}
+
+beforeEach(() => {
+    vi.stubEnv("MATCH_SERVICE_URL", "http://localhost:8000");
+});
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+});
+
+describe("getMatchScore", () => {
+    it("returns the score and the method", async () => {
+        answerWith(200, { score: 72, method: "tfidf" });
+        expect(await getMatchScore("resume", "job")).toEqual({ score: 72, method: "tfidf" });
+    });
+
+    it("returns null when the service is down", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => {
+            throw new TypeError("fetch failed");
+        }));
+        expect(await getMatchScore("resume", "job")).toBeNull();
+    });
+
+    it("returns null when the url isn't set", async () => {
+        vi.stubEnv("MATCH_SERVICE_URL", "");
+        answerWith(200, { score: 72, method: "tfidf" });
+        expect(await getMatchScore("resume", "job")).toBeNull();
+    });
+
+    it("returns null for an error or a strange answer", async () => {
+        answerWith(500, { detail: "Internal Server Error" });
+        expect(await getMatchScore("resume", "job")).toBeNull();
+        answerWith(200, { score: "high" });
+        expect(await getMatchScore("resume", "job")).toBeNull();
+    });
+});
+
+describe("readResumeText", () => {
+    const file = new File(["%PDF-1.4"], "resume.pdf", { type: "application/pdf" });
+
+    it("returns the text from the service", async () => {
+        answerWith(200, { text: "Python developer" });
+        expect(await readResumeText(file)).toEqual({ text: "Python developer", error: "" });
+    });
+
+    it("passes on the service's error message", async () => {
+        answerWith(422, { detail: "Could not read that PDF." });
+        expect(await readResumeText(file)).toEqual({ text: "", error: "Could not read that PDF." });
+    });
+});

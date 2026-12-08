@@ -34,6 +34,9 @@ export default async function Home() {
                     </div>
                     <div className="flex items-center gap-3">
                         <span className="text-sm text-gray-600">{user.email}</span>
+                        <Link href="/resume" className="text-sm text-gray-600 hover:text-black underline">
+                            Resume
+                        </Link>
                         <form action={logout}>
                             <button type="submit" className="text-sm text-gray-600 hover:text-black underline">
                                 Log out
