@@ -15,7 +15,10 @@ You need the repo pushed to GitHub first.
    so test accounts from your laptop don't end up in the live app.
 2. On the project dashboard click **Connect**, keep the default branch and database, and copy
    the connection string. It starts with `postgresql://` and ends with `?sslmode=require`.
-3. Create the tables. On your own computer, from the repo root, in PowerShell:
+3. Create the tables. On Vercel this happens by itself: Vercel runs the `vercel-build` script,
+   which applies any new migrations before building. It uses `DATABASE_URL_UNPOOLED` (added by
+   the Neon integration in Vercel's **Storage** tab) and falls back to `DATABASE_URL`.
+   To do it by hand instead, on your own computer, from the repo root, in PowerShell:
 
    ```
    $env:DATABASE_URL="paste the Neon connection string here"
