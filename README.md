@@ -3,6 +3,32 @@
 A job application tracker for students. Save the jobs you want, then move each one across a
 board as it goes from Saved to Applied, Interview, and Offer or Rejected.
 
+## Demo
+
+**Live:** _add the Vercel link here after deploying (see [docs/DEPLOY.md](docs/DEPLOY.md))_
+
+### Try it in 2 minutes
+
+1. Open the live site and sign up with any email and password.
+2. Click **+ Add job** and paste in a real posting: title, company and the full description.
+3. Change the job's status dropdown from Saved to Applied. The applied date is filled in for you.
+4. Click **Resume** and upload your resume as a PDF.
+5. Open the job. It shows a 0-100 match score and the skills in the posting your resume
+   doesn't mention. The match service is on Render's free plan and sleeps when nobody uses it,
+   so the first score after a quiet spell can take about a minute.
+6. Optional: load the Chrome extension (below), open a LinkedIn or Greenhouse job and click
+   **Save job**. It shows up in your Saved column.
+
+### Deploy your own
+
+The match service goes on Render and the app on Vercel, with a free Neon database.
+[docs/DEPLOY.md](docs/DEPLOY.md) has every step, including the one-time database migration.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/1mahikhan/applytrack)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2F1mahikhan%2Fapplytrack&env=DATABASE_URL,SESSION_SECRET,MATCH_SERVICE_URL,ADMIN_EMAILS&envDescription=See%20.env.example%20and%20docs%2FDEPLOY.md&envLink=https%3A%2F%2Fgithub.com%2F1mahikhan%2Fapplytrack%2Fblob%2Fmain%2Fdocs%2FDEPLOY.md)
+
+Deploy the service first so its URL can go in `MATCH_SERVICE_URL`.
+
 ## Features so far
 
 - Sign up, log in and log out (email and password)
