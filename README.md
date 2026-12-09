@@ -14,6 +14,7 @@ board as it goes from Saved to Applied, Interview, and Offer or Rejected.
 - Upload your resume (PDF) and see a 0-100 match score on each job page
 - Each job page lists the skills in the posting that your resume doesn't mention
 - "Suggest bullets" asks Gemini for resume bullets tailored to the job
+- A `/stats` page with user and job counts, only for admin emails
 
 ## Tech stack
 
@@ -42,7 +43,7 @@ API (free tier) and pytest.
 4. Create the tables, then start the app:
 
    ```
-   npm run db:migrate -- --name init
+   npm run db:migrate
    npm run dev
    ```
 
@@ -155,17 +156,40 @@ docker build -t applytrack-service .
 docker run -p 8000:8000 -e GEMINI_API_KEY=your-key applytrack-service
 ```
 
+The container listens on `$PORT` (8000 if it isn't set), which is what Render expects.
+
 ### What isn't tested
 
 - The real Gemini API. Tests replace it with fakes, so the model names, the free tier limits
   and the quality of the scores and bullets have only been checked by hand, if at all.
 - The Dockerfile has not been built in CI.
+- The steps in `docs/DEPLOY.md` have been written but not yet followed end to end.
 - PDF tests use a tiny generated PDF. Real resumes with columns, tables or images can come
   out with words in a strange order, and scanned PDFs have no text at all.
 - The skills list is plain word matching, so it misses skills written another way and can
   match words like "react" used in a normal sentence.
 - The Next.js pages that call the service (resume upload, job page) have no automated tests;
   only `lib/matchservice.ts` and `lib/resume.ts` do.
+
+## Deploying
+
+The app runs on Vercel, the match service on Render (Docker, from `render.yaml`) and the
+database on Neon, all on free plans. [docs/DEPLOY.md](docs/DEPLOY.md) has the steps, including
+the one-time database migration and pointing the extension at the live site.
+
+Live app: not deployed yet.
+
+## Analytics
+
+`/stats` shows the total number of users, total saved jobs, jobs added in the last 7 days and
+jobs per status. It only shows counts, never anyone's job details. Only accounts whose email is
+in `ADMIN_EMAILS` (comma separated) can open it, everyone else gets a 404.
+
+Real usage, measured from `/stats` on the live app:
+
+| Date | Users | Saved jobs | Jobs added in the last 7 days |
+|---|---|---|---|
+| not measured yet | | | |
 
 ## Scripts
 
@@ -176,6 +200,7 @@ docker run -p 8000:8000 -e GEMINI_API_KEY=your-key applytrack-service
 | `npm run lint` | Run ESLint |
 | `npm run build` | Production build |
 | `npm run db:studio` | Browse the database in Prisma Studio |
+| `npm run db:deploy` | Apply the migrations in `prisma/migrations` (used once for the live database) |
 
 ## Next up
 
