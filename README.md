@@ -5,7 +5,7 @@ board as it goes from Saved to Applied, Interview, and Offer or Rejected.
 
 ## Demo
 
-**Live:** _add the Vercel link here after deploying (see [docs/DEPLOY.md](docs/DEPLOY.md))_
+**Live:** https://applytrack-phi-smoky.vercel.app (the match service runs on Render's free plan and can take a minute to wake up)
 
 ### Try it in 2 minutes
 
@@ -203,7 +203,7 @@ The app runs on Vercel, the match service on Render (Docker, from `render.yaml`)
 database on Neon, all on free plans. [docs/DEPLOY.md](docs/DEPLOY.md) has the steps, including
 the one-time database migration and pointing the extension at the live site.
 
-Live app: not deployed yet.
+Live app: https://applytrack-phi-smoky.vercel.app
 
 ## Analytics
 
