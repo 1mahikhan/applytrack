@@ -36,7 +36,8 @@ You need the repo pushed to GitHub first.
    the repo root, which describes one free Docker web service called `applytrack-service`.
 3. Render asks for `GEMINI_API_KEY`. Paste a free key from
    [Google AI Studio](https://aistudio.google.com/apikey), or leave it empty to use only the
-   TF-IDF score (bullet suggestions will then say a key is needed).
+   TF-IDF score (bullet suggestions will then say a key is needed). The key also turns on the
+   pgvector match scores: the app asks the service for embeddings and stores them in Neon.
 4. Click **Apply** (Render may call it **Deploy Blueprint**) and wait for the build to finish.
    It can take a few minutes.
 5. Open the service and copy its address from the top of the page. It ends in `.onrender.com`.

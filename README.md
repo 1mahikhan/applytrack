@@ -38,13 +38,14 @@ Deploy the service first so its URL can go in `MATCH_SERVICE_URL`.
 - Every user only sees their own jobs
 - Chrome extension that saves a LinkedIn or Greenhouse job in one click
 - Upload your resume (PDF) and see a 0-100 match score on each job page
+- The resume page lists your saved jobs closest to your resume, found with a pgvector search
 - Each job page lists the skills in the posting that your resume doesn't mention
 - "Suggest bullets" asks Gemini for resume bullets tailored to the job
 - A `/stats` page with user and job counts, only for admin emails
 
 ## Tech stack
 
-Next.js (App Router, server actions), TypeScript, Tailwind CSS, PostgreSQL on Neon, Prisma,
+Next.js (App Router, server actions), TypeScript, Tailwind CSS, PostgreSQL on Neon with pgvector, Prisma,
 bcryptjs for password hashing, jose for the signed session cookie, Vitest for tests.
 The match service in `service/` is Python: FastAPI, pypdf, scikit-learn, the Google Gemini
 API (free tier) and pytest.
@@ -85,19 +86,22 @@ extension, then click **Save job**. It reads the title, company, location, link 
 description from the page and sends them to `POST /api/jobs`, which adds the job to your
 Saved column.
 
-### Load it
+### Install it
 
-1. Start the app (`npm run dev`) and log in at http://localhost:3000 in the same Chrome profile.
-2. Go to `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the `extension` folder.
-4. Pin the extension, open a job page and click it.
+1. Download `applytrack-extension.zip` from the latest
+   [release](https://github.com/1mahikhan/applytrack/releases) and unzip it, or use the
+   `extension` folder from a clone.
+2. Log in to the live app at https://applytrack-phi-smoky.vercel.app in the same Chrome profile.
+3. Go to `chrome://extensions` and turn on **Developer mode**.
+4. Click **Load unpacked** and pick the unzipped folder.
+5. Pin the extension, open a job page and click it.
 
 ### How it finds the app
 
-The app address defaults to `http://localhost:3000`. To use a deployed copy, right click the
-extension, open **Options**, and enter its address. Chrome asks to allow the extension on that
-site, because the extension can only send your login cookie to sites it has permission for.
-If you are not logged in, the popup shows a link to the login page.
+The extension saves to the live app by default. To use a local copy instead, right click the
+extension, open **Options**, and enter `http://localhost:3000`. For any other address Chrome asks
+to allow the extension on that site, because the extension can only send your login cookie to
+sites it has permission for. If you are not logged in, the popup shows a link to the login page.
 
 ### Pages that work
 
@@ -117,6 +121,7 @@ updating. Greenhouse boards embedded inside a company's own careers site are not
 |---|---|
 | `GET /health` | Returns `{"status": "ok"}` |
 | `POST /resume` | Takes a PDF upload (max 2 MB) and returns its text |
+| `POST /embed` | Takes `text` and returns its 768-number Gemini embedding (needs a key) |
 | `POST /match` | Takes `resume_text` and `job_description`, returns a 0-100 `score` and the `method` used |
 | `POST /missing-skills` | Skills from a built-in list that are in the posting but not in the resume |
 | `POST /suggest-bullets` | Asks Gemini for up to 5 resume bullets as JSON, checked with Pydantic |
@@ -129,6 +134,13 @@ key, or if the Gemini call fails or hits the free rate limit, it falls back to T
 similarity from scikit-learn (`"method": "tfidf"`), which works offline. The two methods use
 different scales: TF-IDF only counts shared words, so its scores are much lower. Compare
 scores from the same method only.
+
+With a key, the web app also stores each job's and the resume's embedding in a pgvector
+`vector(768)` column (`lib/embeddings.ts`). The job page then scores with pgvector's cosine
+distance (`1 - (job.embedding <=> resume.embedding)`, shown as "pgvector cosine similarity"), so
+a job is only sent to Gemini once. The resume page orders your saved jobs by the same distance
+to show the closest ones. Embeddings are made after a job is saved, so the extension doesn't
+wait for the service, and the job page makes any that are missing.
 
 Missing skills don't use AI. The service checks the posting and the resume against a list of
 about 80 skills in `service/skills.py`.
@@ -227,7 +239,3 @@ Real usage, measured from `/stats` on the live app:
 | `npm run build` | Production build |
 | `npm run db:studio` | Browse the database in Prisma Studio |
 | `npm run db:deploy` | Apply the migrations in `prisma/migrations` (used once for the live database) |
-
-## Next up
-
-- Store embeddings with pgvector so scores don't need a Gemini call on every page view
