@@ -35,6 +35,8 @@ model Job {
   description String?
   createdAt   DateTime     @default(now())
   application Application?
+  // gemini embedding of the description, filled in by lib/embeddings.ts
+  embedding   Unsupported("vector(768)")?
 
   @@index([userId])
 }
@@ -57,4 +59,5 @@ model Resume {
   name      String
   text      String
   createdAt DateTime @default(now())
+  embedding Unsupported("vector(768)")?
 }
