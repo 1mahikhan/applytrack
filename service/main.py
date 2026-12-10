@@ -37,6 +37,14 @@ class SkillsResult(BaseModel):
     missing: list[str]
 
 
+class TextToEmbed(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
+
+
+class Embedding(BaseModel):
+    vector: list[float]
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -69,6 +77,21 @@ async def upload_resume(file: UploadFile):
 def match(request: ResumeAndJob):
     score, method = match_score(request.resume_text, request.job_description)
     return MatchResult(score=score, method=method)
+
+
+@app.post("/embed", response_model=Embedding)
+def embed_text(request: TextToEmbed):
+    if not gemini.has_key():
+        raise HTTPException(503, "Embeddings need GEMINI_API_KEY. Set it and restart the service.")
+
+    try:
+        vector = gemini.embed([request.text])[0]
+    except Exception:
+        logger.warning("Gemini embedding request failed", exc_info=True)
+        raise HTTPException(502, "Gemini could not make an embedding right now. Try again later.")
+    if len(vector) != gemini.EMBED_DIMENSIONS:
+        raise HTTPException(502, "Gemini sent back an embedding of the wrong size.")
+    return Embedding(vector=vector)
 
 
 @app.post("/missing-skills", response_model=SkillsResult)
