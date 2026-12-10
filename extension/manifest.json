@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "ApplyTrack Saver",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Save a job from LinkedIn or Greenhouse to ApplyTrack in one click.",
     "action": {
         "default_popup": "popup.html",
@@ -9,6 +9,6 @@
     },
     "options_page": "options.html",
     "permissions": ["activeTab", "scripting", "storage"],
-    "host_permissions": ["http://localhost:3000/*"],
+    "host_permissions": ["https://applytrack-phi-smoky.vercel.app/*", "http://localhost:3000/*"],
     "optional_host_permissions": ["http://*/*", "https://*/*"]
 }
