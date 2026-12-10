@@ -1,3 +1,5 @@
+import { isEmbedding } from "@/lib/vectors";
+
 // talks to the python service in service/. every function returns null or an error message
 // instead of throwing, so a page still loads when the service is down.
 // a sleeping free Render service takes about a minute to wake up, longer than a page should hang,
@@ -6,7 +8,7 @@ const timeoutMs = 15000;
 
 export type MatchScore = {
     score: number;
-    method: "gemini" | "tfidf";
+    method: "pgvector" | "gemini" | "tfidf";
 };
 
 export type Bullet = {
@@ -62,6 +64,11 @@ export async function readResumeText(file: File) {
         return { text: "", error: "The match service sent back something unexpected." };
     }
     return { text: data.text, error: "" };
+}
+
+export async function getEmbedding(text: string): Promise<number[] | null> {
+    const { data } = await callService("/embed", { text });
+    return isEmbedding(data?.vector) ? data.vector : null;
 }
 
 export async function getMatchScore(resumeText: string, jobDescription: string): Promise<MatchScore | null> {
