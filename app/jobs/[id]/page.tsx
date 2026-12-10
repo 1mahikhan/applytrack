@@ -4,12 +4,23 @@ import StatusSelect from "@/components/StatusSelect";
 import SuggestBullets from "@/components/SuggestBullets";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getMatchScore, getMissingSkills } from "@/lib/matchservice";
+import { getVectorScore } from "@/lib/embeddings";
+import { getMatchScore, getMissingSkills, type MatchScore } from "@/lib/matchservice";
 
 const methodLabels = {
+    pgvector: "Gemini embeddings, pgvector cosine similarity",
     gemini: "Gemini embeddings",
     tfidf: "TF-IDF keyword match",
 };
+
+// pgvector first, then the service's own score (tf-idf when there is no gemini key)
+async function findMatch(jobId: string, description: string, resume: { id: string; text: string }): Promise<MatchScore | null> {
+    const vectorScore = await getVectorScore({ id: jobId, description }, resume).catch(() => null);
+    if (vectorScore !== null) {
+        return { score: vectorScore, method: "pgvector" };
+    }
+    return getMatchScore(resume.text, description);
+}
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
     const user = await requireUser();
@@ -30,7 +41,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     const description = job.description ?? "";
     const canCompare = resume !== null && description !== "";
     const [match, skills] = canCompare
-        ? await Promise.all([getMatchScore(resume.text, description), getMissingSkills(resume.text, description)])
+        ? await Promise.all([findMatch(job.id, description, resume), getMissingSkills(resume.text, description)])
         : [null, null];
 
     return (

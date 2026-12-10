@@ -2,6 +2,7 @@ import Link from "next/link";
 import ResumeForm from "@/components/ResumeForm";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getClosestJobs } from "@/lib/embeddings";
 
 export default async function ResumePage() {
     const user = await requireUser();
@@ -9,6 +10,7 @@ export default async function ResumePage() {
         where: { userId: user.id },
         orderBy: { createdAt: "desc" },
     });
+    const closestJobs = resume ? await getClosestJobs(user.id, resume.id).catch(() => []) : [];
 
     return (
         <main className="min-h-screen bg-gray-50 p-6 flex justify-center">
@@ -30,6 +32,22 @@ export default async function ResumePage() {
                     </div>
                 ) : (
                     <p className="bg-gray-50 rounded-lg p-4 mb-6 text-gray-600">No resume yet.</p>
+                )}
+
+                {closestJobs.length > 0 && (
+                    <div className="mb-6">
+                        <h2 className="font-semibold mb-2">Saved jobs closest to this resume</h2>
+                        <ul className="space-y-1">
+                            {closestJobs.map((job) => (
+                                <li key={job.id} className="flex justify-between gap-4 text-sm">
+                                    <Link href={`/jobs/${job.id}`} className="text-indigo-600 underline">
+                                        {job.title} · {job.company}
+                                    </Link>
+                                    <span className="text-gray-600">{job.score} / 100</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
                 )}
 
                 <ResumeForm />
